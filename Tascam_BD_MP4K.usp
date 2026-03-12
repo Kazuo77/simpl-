@@ -1,0 +1,898 @@
+// Tascam BD_MP4K
+
+// Compiler Directives
+#CATEGORY "46" "Tascam" // Custom
+#Symbol_Name "BD-MP4K_v1.0"
+#ENABLE_TRACE 
+#Define_Constant 	ACK 	"\x61\0x63\0x6B"
+#Define_Constant 	NACK 	"\x06E\x61\0x63\0x6B"
+
+
+#Help_Begin
+On Cmd must be sent at 57600, 
+Tested on 4_4_2024 at DWC-G1709
+
+No Sync on startup yet, only Feedback after commands are Sent. 
+
+#HElp_end
+
+//These Compiler directives are no longer needed
+//#DEFAULT_VOLATILE
+//#ENABLE_STACK_CHECKING
+
+
+// Inputs and Outputs
+DIGITAL_INPUT	Power_on,
+				Power_off,
+// Transports				
+				Stop_sel,
+				Play_sel,
+				Pause_sel,
+				Home_Menu,
+                Setup_Menu,
+				Top_Menu,
+				Option_Menu,
+				Popup_Menu,
+				Hide_Menu,
+				Enter_btn,
+				Return_btn,
+				//Track_Skip_to_Num_Send,
+				Track_chap_skip_fwd,
+				Track_chap_skip_rwd,
+				Title_skip_fwd,
+				Title_skip_rwd,
+				Search_fwd,
+				Search_rwd,
+				Subtitle,
+				Disc_Tray_open,
+				Disc_Tray_close,
+				Display_Info,
+				Aspect_16_9_Full,
+				Aspect_16_9,
+				Aspect_4_3_Pan_Scan,
+				Aspect_4_3_Letterbox,
+				HDMI_Color_Space_RGB,
+				HDMI_Color_Space_Full_RGB,
+				HDMI_Color_Space_YCbCr,
+				HDMI_Color_Space_YCbCr422,
+				HDMI_Deep_Color_48,
+				HDMI_Deep_Color_36,
+				HDMI_Deep_Color_30,
+				HDMI_Deep_Color_OF,
+				Dolby_vision_Auto,
+				Dolby_vision_LowLatency,
+				Dolby_vision_LL_RGB,
+				Dolby_vision_Off,
+//				HDR_tog,
+					
+				EQ_Off,
+				EQ_Rock,
+				EQ_Pop,
+				EQ_Live,
+				EQ_Dance,
+				EQ_Classical,
+				EQ_Soft,
+				
+				D_Pad_Down,
+				D_Pad_Up,
+				D_Pad_Left,
+				D_Pad_Right,
+
+//	Keypad	Ten Key
+							
+				Clear_btn,
+				Keypad[10];
+				
+										
+								
+BUFFER_INPUT RX$[1024];
+
+DIGITAL_OUTPUT	Power_on_fb,
+				Power_off_fb,
+				// Transport
+				Stop_sel_fb,
+				Pause_sel_fb,
+				Play_sel_Fb,
+				
+				//Disk Tray
+				Disc_Tray_open_fb,
+				Disc_Tray_close_fb,
+
+				//Dolby Options
+				Dolby_Auto_Fb,
+				Dolby_Low_Latency_Fb,
+				Dolby_LL_RGB_Fb,
+				Dolby_Off_Fb,		
+				
+				//HDMI Colorspace
+				HDMI_Color_Space_RGB_Fb,
+				HDMI_Color_Space_Full_RGB_Fb,
+				HDMI_Color_Space_YCbCr_Fb,
+				HDMI_Color_Space_YCbCr422_Fb,
+				
+				//HDMI Deep Color
+				HDMI_DeepColor_48_Bit_Fb,
+				HDMI_DeepColor_36_Bit_Fb,
+				HDMI_DeepColor_30_Bit_Fb,
+				HDMI_DeepColor_Off_Bit_Fb,
+				
+				
+				//EQ_Fb
+				EQ_Off_Fb,
+				EQ_Rock_Fb,
+				EQ_Pop_Fb,
+				EQ_Live_Fb,
+				EQ_Dance_Fb,
+				EQ_Classical_Fb,
+				EQ_Soft_Fb,
+				
+				Aspect_16_9_Full_Fb,
+				Aspect_16_9_Fb,
+				Aspect_4_3_Pan_Scan_Fb,
+				Aspect_4_3_Letterbox_Fb;
+
+
+
+
+STRING_OUTPUT _skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,
+				TX$;
+//STRING_OUTPUT TX_TEST$;		//Test output to RX
+
+// Global Variables
+
+String	Response[70][10];
+String	From_Device$[1024];
+String 	Commands[70][10];	//Global code array
+Integer HideMenu_State;
+Integer EQstate;
+ 
+ 
+     
+function ProcessDeviceRx( string datain)        
+{
+	integer x;
+//	x = byte(datain,7);
+//	trace("%d",x);
+	if(find("PWR",datain) > 1)
+	{
+
+		if(Byte(datain, 7) = 49)
+		{
+			Power_on_fb = 1;
+			Power_off_fb = 0;
+		}
+		else if(Byte(datain,7) = 48)
+		{
+			Power_on_fb = 0;
+			Power_off_fb = 1;
+		}
+	}
+	if(find("STP",datain) > 1)
+	{
+		Stop_sel_fb = 1;
+		Pause_sel_fb = 0;
+		Play_sel_Fb = 0;
+	}
+	if(find("PLY",datain) > 1)
+	{
+		Stop_sel_fb = 0;
+		Pause_sel_fb = 0;
+		Play_sel_Fb = 1;		
+	}
+	if(find("PAS",datain) > 1)
+	{
+		Stop_sel_fb = 0;
+		Pause_sel_fb = 1;
+		Play_sel_Fb = 0;		
+	}
+	if(find("SKP", datain) > 1)
+	{
+
+		if(Byte(datain, 7) = 88)
+		{
+		
+		}
+		else if(Byte(datain,7) = 86)
+		{
+
+		}
+		/*
+		Stop_sel_fb = 0;
+		Pause_sel_fb = 0;
+		Play_sel_Fb = 0;*/
+	}
+	if(find("SCN", datain) > 1)
+	{
+
+		if(Byte(datain, 6) = 70)
+		{
+			
+		}
+		else if(Byte(datain,6) = 82)
+		{
+
+		}
+		Stop_sel_fb = 0;
+		Pause_sel_fb = 0;
+		Play_sel_Fb = 0;
+	}
+	
+	
+	if(find("OPC", datain) > 1)
+	{
+
+		if(Byte(datain, 7) = 80)
+		{
+			Disc_Tray_open_fb = 1;
+			Disc_Tray_close_fb = 0;
+		}
+		else if(Byte(datain,7) = 76)
+		{
+			Disc_Tray_open_fb = 0;
+			Disc_Tray_close_fb = 1;
+		}
+	}
+	if(find("CLS", datain) > 1)
+	{
+
+		if(Byte(datain, 7) = 86)
+		{
+			HDMI_Color_Space_RGB_Fb = 1;
+			HDMI_Color_Space_Full_RGB_Fb = 0;
+			HDMI_Color_Space_YCbCr_Fb = 0;
+			HDMI_Color_Space_YCbCr422_Fb = 0;		
+		}
+		else if(Byte(datain,7) = 80)
+		{
+			HDMI_Color_Space_RGB_Fb = 0;
+			HDMI_Color_Space_Full_RGB_Fb = 1;
+			HDMI_Color_Space_YCbCr_Fb = 0;
+			HDMI_Color_Space_YCbCr422_Fb = 0;
+		}
+		else if(Byte(datain,7) = 52)
+		{
+			HDMI_Color_Space_RGB_Fb = 0;
+			HDMI_Color_Space_Full_RGB_Fb = 0;
+			HDMI_Color_Space_YCbCr_Fb = 1;
+			HDMI_Color_Space_YCbCr422_Fb = 0;			
+		}
+		else if(Byte(datain,7) = 50)
+		{
+			HDMI_Color_Space_RGB_Fb = 0;
+			HDMI_Color_Space_Full_RGB_Fb = 0;
+			HDMI_Color_Space_YCbCr_Fb = 0;
+			HDMI_Color_Space_YCbCr422_Fb = 1;
+		}
+	}
+	if(find("DBV", datain) > 1)
+	{
+
+		if(Byte(datain, 7) = 84)
+		{
+			Dolby_Auto_Fb = 1;
+			Dolby_Low_Latency_Fb = 0;
+			Dolby_LL_RGB_Fb = 0;
+			Dolby_Off_Fb = 0;		}
+		else if(Byte(datain,7) = 79)
+		{
+			Dolby_Auto_Fb = 0;
+			Dolby_Low_Latency_Fb = 1;
+			Dolby_LL_RGB_Fb = 0;
+			Dolby_Off_Fb = 0;		}
+		else if(Byte(datain,7) = 82)
+		{
+			Dolby_Auto_Fb = 0;
+			Dolby_Low_Latency_Fb = 0;
+			Dolby_LL_RGB_Fb = 1;
+			Dolby_Off_Fb = 0;		
+		}
+		else if(Byte(datain,7) = 70)
+		{
+			Dolby_Auto_Fb = 0;
+			Dolby_Low_Latency_Fb = 0;
+			Dolby_LL_RGB_Fb = 0;
+			Dolby_Off_Fb = 1;
+		}
+	}
+	if(find("ASC", datain) > 1)
+	{
+
+		if(Byte(datain, 7) = 87)
+		{
+			Aspect_16_9_Full_Fb = 1;
+			Aspect_16_9_Fb = 0;
+			Aspect_4_3_Pan_Scan_Fb = 0;
+			Aspect_4_3_Letterbox_Fb = 0;
+
+		}
+		else if(Byte(datain,7) = 65)
+		{
+			Aspect_16_9_Full_Fb = 0;
+			Aspect_16_9_Fb = 1;
+			Aspect_4_3_Pan_Scan_Fb = 0;
+			Aspect_4_3_Letterbox_Fb = 0;
+
+		}
+		else if(Byte(datain,7) = 80)
+		{
+			Aspect_16_9_Full_Fb = 0;
+			Aspect_16_9_Fb = 0;
+			Aspect_4_3_Pan_Scan_Fb = 1;
+			Aspect_4_3_Letterbox_Fb = 0;
+		
+		}
+		else if(Byte(datain,7) = 76)
+		{
+			Aspect_16_9_Full_Fb = 0;
+			Aspect_16_9_Fb = 0;
+			Aspect_4_3_Pan_Scan_Fb = 0;
+			Aspect_4_3_Letterbox_Fb = 1;
+		}
+	}
+	if(find("DPC", datain) > 1)
+	{
+
+		if(Byte(datain, 7) = 56)
+		{
+			HDMI_DeepColor_48_Bit_Fb = 1;
+			HDMI_DeepColor_36_Bit_Fb = 0;
+			HDMI_DeepColor_30_Bit_Fb = 0;
+			HDMI_DeepColor_Off_Bit_Fb = 0;
+		}
+		else if(Byte(datain,7) = 54)
+		{
+			HDMI_DeepColor_48_Bit_Fb = 0;
+			HDMI_DeepColor_36_Bit_Fb = 1;
+			HDMI_DeepColor_30_Bit_Fb = 0;
+			HDMI_DeepColor_Off_Bit_Fb = 0;
+		}
+		else if(Byte(datain,7) = 48)
+		{
+			HDMI_DeepColor_48_Bit_Fb = 0;
+			HDMI_DeepColor_36_Bit_Fb = 0;
+			HDMI_DeepColor_30_Bit_Fb = 1;
+			HDMI_DeepColor_Off_Bit_Fb = 0;
+		
+		}
+		else if(Byte(datain,7) = 70)
+		{
+			HDMI_DeepColor_48_Bit_Fb = 0;
+			HDMI_DeepColor_36_Bit_Fb = 0;
+			HDMI_DeepColor_30_Bit_Fb = 0;
+			HDMI_DeepColor_Off_Bit_Fb = 1;
+		}
+	}
+	if(find("PEQ", datain) > 1)
+	{
+
+		if(Byte(datain, 6) = 79)
+		{
+			EQ_Off_Fb = 1;
+			EQ_Rock_Fb = 0;
+			EQ_Pop_Fb = 0;
+			EQ_Live_Fb = 0;
+			EQ_Dance_Fb = 0;
+			EQ_Classical_Fb = 0;
+			EQ_Soft_Fb = 0;
+		}
+		else if(Byte(datain,6) = 82)
+		{
+			EQ_Off_Fb = 0;
+			EQ_Rock_Fb = 1;
+			EQ_Pop_Fb = 0;
+			EQ_Live_Fb = 0;
+			EQ_Dance_Fb = 0;
+			EQ_Classical_Fb = 0;
+			EQ_Soft_Fb = 0;
+		}
+		else if(Byte(datain,6) = 80)
+		{
+			EQ_Off_Fb = 0;
+			EQ_Rock_Fb = 0;
+			EQ_Pop_Fb = 1;
+			EQ_Live_Fb = 0;
+			EQ_Dance_Fb = 0;
+			EQ_Classical_Fb = 0;
+			EQ_Soft_Fb = 0;	
+		}
+		else if(Byte(datain,6) = 76)
+		{
+			EQ_Off_Fb = 0;
+			EQ_Rock_Fb = 0;
+			EQ_Pop_Fb = 0;
+			EQ_Live_Fb = 1;
+			EQ_Dance_Fb = 0;
+			EQ_Classical_Fb = 0;
+			EQ_Soft_Fb = 0;
+		}
+		else if(Byte(datain,6) = 68)
+		{
+			EQ_Off_Fb = 0;
+			EQ_Rock_Fb = 0;
+			EQ_Pop_Fb = 0;
+			EQ_Live_Fb = 0;
+			EQ_Dance_Fb = 1;
+			EQ_Classical_Fb = 0;
+			EQ_Soft_Fb = 0;
+		}
+		else if(Byte(datain,6) = 67)
+		{
+			EQ_Off_Fb = 0;
+			EQ_Rock_Fb = 0;
+			EQ_Pop_Fb = 0;
+			EQ_Live_Fb = 0;
+			EQ_Dance_Fb = 0;
+			EQ_Classical_Fb = 1;
+			EQ_Soft_Fb = 0;
+		}
+		else if(Byte(datain,6) = 83)
+		{
+			EQ_Off_Fb = 0;
+			EQ_Rock_Fb = 0;
+			EQ_Pop_Fb = 0;
+			EQ_Live_Fb = 0;
+			EQ_Dance_Fb = 0;
+			EQ_Classical_Fb = 0;
+			EQ_Soft_Fb = 1;
+		}				
+	}
+
+	
+}
+// Event Handlers
+Threadsafe Push Power_on
+{
+	TX$ = Commands[1];		
+}
+
+Threadsafe PUSH Power_off
+{
+	TX$ = Commands[2];
+}
+
+//Transports
+
+Threadsafe Push Stop_sel
+{
+	TX$ = Commands[3];
+}
+
+Threadsafe Push	Play_sel
+{
+	TX$ = Commands[4];
+}
+
+Threadsafe Push	Pause_sel
+{
+	TX$ = Commands[5];
+}
+
+Threadsafe Push	Track_chap_skip_fwd
+{
+	TX$ = Commands[7];
+}
+
+Threadsafe Push	Track_chap_skip_rwd
+{
+	TX$ = Commands[8];
+}
+
+Threadsafe Push	Title_skip_fwd
+{
+	TX$ = Commands[10];
+}
+
+Threadsafe Push	Title_skip_rwd
+{
+	TX$ = Commands[11];
+}
+
+Threadsafe Push	Search_fwd
+{
+	TX$ = Commands[29];
+}
+
+Threadsafe Push	Search_rwd
+{
+	TX$ = Commands[30];
+}
+
+                       
+                       
+
+Threadsafe Push	Enter_btn
+{
+	TX$ = Commands[22];
+}
+
+Threadsafe Push	Return_btn
+{
+	TX$ = Commands[19];
+}
+Threadsafe Push	Clear_btn
+{
+	TX$ = Commands[37];
+}
+
+Threadsafe Push	Home_Menu
+{
+	TX$ = Commands[27];
+}
+Threadsafe Push	Setup_Menu
+{
+	TX$ = Commands[15];
+}
+
+Threadsafe Push	Top_Menu
+{
+	TX$ = Commands[16];
+}
+
+Threadsafe Push	Option_Menu
+{
+	TX$ = Commands[17];
+}
+Threadsafe Push	Popup_Menu
+{
+	TX$ = Commands[18];
+}
+
+
+
+
+Threadsafe Push	Hide_Menu
+{
+	If(HideMenu_State = 0)
+	{
+		TX$ = Commands[13];
+		HideMenu_State = 1;
+	}
+	else
+	{
+		TX$ = Commands[14];
+		HideMenu_State = 0;
+	}
+}
+
+Threadsafe Push	Subtitle  // Changes to next Subtitle
+{
+		TX$ = Commands[21];
+}
+
+Threadsafe Push	Disc_Tray_open  
+{
+		TX$ = Commands[23];
+} 
+   
+Threadsafe Push	Disc_Tray_close 
+{
+		TX$ = Commands[24];
+}        
+      
+Threadsafe Push	Display_Info  
+{
+		TX$ = Commands[26];
+}
+
+
+// Aspect     
+
+Threadsafe Push	Aspect_16_9_Full  // Changes to next Subtitle
+{
+		TX$ = Commands[60];
+} 
+Threadsafe Push	Aspect_16_9  
+{
+		TX$ = Commands[61];
+}
+Threadsafe Push	Aspect_4_3_Pan_Scan  
+{
+		TX$ = Commands[62];
+}
+Threadsafe Push	Aspect_4_3_Letterbox
+{
+		TX$ = Commands[63];
+}
+
+
+//Color Space
+
+
+Threadsafe Push HDMI_Color_Space_RGB
+{
+		TX$ = Commands[38];
+}
+
+Threadsafe Push	HDMI_Color_Space_Full_RGB
+{
+		TX$ = Commands[39];	
+}
+Threadsafe Push	HDMI_Color_Space_YCbCr
+{
+		TX$ = Commands[40];
+}
+
+Threadsafe Push HDMI_Color_Space_YCbCr422
+{
+		TX$ = Commands[41];
+}
+
+//HDMI Deep Color
+
+Threadsafe Push	HDMI_Deep_Color_48
+{
+		TX$ = Commands[64];	
+}
+Threadsafe Push	HDMI_Deep_Color_36
+{
+		TX$ = Commands[65];	
+}
+Threadsafe Push	HDMI_Deep_Color_30
+{
+		TX$ = Commands[66];	
+}
+Threadsafe Push	HDMI_Deep_Color_OF
+{
+		TX$ = Commands[67];	
+}
+
+
+//EQ Options
+Threadsafe Push	EQ_Off
+{
+	TX$ = Commands[48];
+}
+Threadsafe Push	EQ_Rock
+{
+	TX$ = Commands[49];
+}
+Threadsafe Push	EQ_Pop
+{
+	TX$ = Commands[50];
+}
+Threadsafe Push	EQ_Live
+{
+	TX$ = Commands[51];
+}
+Threadsafe Push	EQ_Dance
+{
+	TX$ = Commands[52];
+}
+Threadsafe Push	EQ_Classical
+{
+	TX$ = Commands[53];
+}
+Threadsafe Push	EQ_Soft
+{
+	TX$ = Commands[54];
+}
+
+
+
+//Dolby
+
+Threadsafe Push	Dolby_vision_Auto
+{
+		TX$ = Commands[43];		
+}
+
+Threadsafe Push	Dolby_vision_LowLatency
+{
+		TX$ = Commands[44];		
+}
+Threadsafe Push	Dolby_vision_LL_RGB
+{
+		TX$ = Commands[45];		
+}
+Threadsafe Push	Dolby_vision_Off
+{
+		TX$ = Commands[46];		
+}
+
+//Dpad
+
+Threadsafe Push	D_Pad_Down
+{
+		TX$ = Commands[36];		
+}
+
+Threadsafe Push	D_Pad_Up
+{
+		TX$ = Commands[35];		
+}
+Threadsafe Push	D_Pad_Left
+{
+		TX$ = Commands[33];		
+}
+Threadsafe Push D_Pad_Right
+{
+		TX$ = Commands[34];		
+}
+
+
+
+
+  
+callback gatherEventHandler GatherReturnFunction(GatherEventArgs e)   
+{                                                                     
+  	Integer A,B;
+  	String Data$[1024]; 
+  	
+  	ClearBuffer(RX$);  //Clear the buffer Only if needed.
+  	
+  	if(e.Results = 0) //0 is success on finding the Delimiter.  -1 denotes that it timed out
+   	{
+	  	Data$ = e.RxString; // Transfer the extracted buffer contents to our Local Variable.
+					  	
+	    A = Find( "\x21\x37", Data$);
+	    B = Find("\x0D",Data$);
+		
+		//B has been removed because there is not a second delimiter expected in return string
+	 	//B = Find( "</text>", Data$, A+6); 
+	 	//Trace("%s",Data$);
+	 	if( A > 0 && B > 0)//	B removed because a second delimiter is not expedted in return strin.
+	 	{
+	 		
+		    From_Device$ = Mid( Data$, A ,B);
+    	 	//Trace("%s",From_Device$);
+			ProcessDeviceRx(From_Device$);
+
+	 	}
+ 	} 
+ 	
+ 	ReArmGatherAsync(e.Input);  //  IF we did not re-arm the GatherAsync it will not trigger again. 
+ 								//  Be sure to always re-arm the gather if you need it to keep watching
+ 								//	your buffer for changes and process the information.
+}
+
+Function Main()
+{
+ 	Integer err,x;
+
+	 	
+ 	err = GatherAsync( "\x0D", RX$, GatherReturnFunction);   //Start a thread that will watch our Buffer
+ 	
+ 	if(err < 0) //  Negative numbers are errors
+ 	{
+ 	 	Trace("GatherAsync Failed with error=%d",err);
+ 	}
+	Commands[1]  = "!7PWR01\x0D";		// Power On
+	Commands[2]  = "!7PWR00\x0D";		// Power On		
+	Commands[3]  = "!7STP\x0D";
+	Commands[4]  = "!7PLY\x0D";
+	Commands[5]  = "!7PAS\x0D";			// Pause
+	Commands[6]  = "!7SKP\x0D";			// Skip to chapter  by number file!7SKPnnnn  (‘0001’-‘2000’)
+	Commands[7]  = "!7SKPNX\x0D";		// Skip next chapter/file
+	Commands[8]  = "!7SKPPV\x0D";		// Skip Previous chapter/File
+	Commands[9]  = "!7GSK\x0D";			// Skip to Group by Track/Title number !7GSKnnnn  (‘0001’-‘2000’)
+	Commands[10] = "!7GSKNX\x0D";		// Skip next title/track
+	Commands[11] = "!7GSKPV\x0D";		// Skip Previous Title/Track
+	Commands[12] = "!7TMDXX\x0D";		//Time Diplay Mode
+	Commands[13] = "!7OSD00\x0D";		// Hide Menu On
+	Commands[14] = "!7OSD01\x0D";		// Hide Menu Off
+	Commands[15] = "!7SMN\x0D";			// Open setup menu
+	Commands[16] = "!7TMN\x0D";			// Top Menu
+	Commands[17] = "!7OMN\x0D";			// Option Menu
+	Commands[18] = "!7PMN\x0D";			// Show Popup Menu in disc
+	Commands[19] = "!7RET\x0D";			// Return to previous screen
+	Commands[20] = "!7ADGX\x0D";		// Audio Dialog x = +, -
+	Commands[21] = "!7SBT1\x0D";		// Change to next Subtitle
+	Commands[22] = "!7ENT\x0D";			// Enter Btn
+	Commands[23] = "!7OPCOP\x0D";		// Disc Tray Open
+	Commands[24] = "!7OPCCL\x0D";		// Disc Tray Close
+	Commands[25] = "!7RSCX\x0D";		//Resolution tog x=1-5
+	Commands[26] = "!7DSP\x0D";			// Display info
+	Commands[27] = "!7HOM\x0D";			// Home Menu
+	Commands[28] = "!7NUMX\x0D";		// 10 key x = 0-9
+	Commands[29] = "!7SCNFs\x0D";		// scan forward slow, 1-6 cycles in blueray plary
+	Commands[30] = "!7SCNRs\x0D";		// Scan Backwards slow
+	Commands[31] = "!7MUT00\x0D";		// Mute On
+	Commands[32] = "!7MUT01\x0D";		// Mute off
+	Commands[33] = "!7OSD1\x0D";		// Left
+	Commands[34] = "!7OSD2\x0D";		// Right
+	Commands[35] = "!7OSD3\x0D";		// Up
+	Commands[36] = "!7OSD4\x0D";		// Down
+	Commands[37] = "!7CLR\x0D";			// Clear Value in field
+	Commands[38] = "!7CLSRV\x0D";		// RGB Color Space
+	Commands[39] = "!7CLSRP\x0D";		// RGP PC level full range
+	Commands[40] = "!7CLSY4\x0D";		// YCbCr 4_4_4
+	Commands[41] = "!7CLSY2\x0D";		// YCbCr 4_2_2
+	Commands[42] = "!7DPC48\x0D";		// HDMI Deep Color 48 36 30 OF
+	Commands[43] = "!7DBVAT\x0D";		// Dolby Vision Mode Auto
+	Commands[44] = "!7DBVLO\x0D";		// Dolby Vision Mode Low Latency
+	Commands[45] = "!7DBVLR\x0D";		// Dolby Vision Mode LL RGB
+	Commands[46] = "!7DBVOF\x0D";		// Dolby Vision Mode Off
+	Commands[47] = "!7MVNx\x0D";		// Noise reduction level x = 0-3
+	Commands[48] = "!7PEQOF\x0D";		// off
+	Commands[49] = "!7PEQRO\x0D";		// Rock
+	Commands[50] = "!7PEQPO\x0D";		// Pop
+	Commands[51] = "!7PEQLI\x0D";		// Live
+	Commands[52] = "!7PEQDA\x0D";       // Dance
+	Commands[53] = "!7PEQCL\x0D";       // Classical
+	Commands[54] = "!7PEQSO\x0D";       // Soft	
+//Status Cmds
+	Commands[55] = "!7?PWR\x0D";		// Power Status
+	Commands[56] = "!7?MST\x0D";		// Disc Status
+	Commands[57] = "!7?SST\x0D";		// Status transport
+	Commands[58] = "!7?SET\x0D";		// Elapsed Time 	!7SEThhhmmss
+	Commands[59] = "!7?SRT\x0D";		// Remaining Time	!7SRThhhmmss
+//Aspect	
+	Commands[60] = "!7ASC9W\x0D";		// Aspect Wide 16_9
+	Commands[61] = "!7ASC9A\x0D";		// Aspect Auto
+	Commands[62] = "!7ASC3P\x0D";		// Aspect Pan
+	Commands[63] = "!7ASC3L\x0D";		// Aspect Letterbox
+//Deep Color	
+	Commands[64] = "!7DPC48\x0D";		//Deep Color 48
+	Commands[65] = "!7DPC36\x0D";		//Deep Color 36	
+	Commands[66] = "!7DPC30\x0D";		//Deep Color 30
+	Commands[67] = "!7DPCOF\x0D";		//Deep Color OF
+	
+	
+	Response[1] = "!7PWR01";       // Power On
+	Response[2] = "!7PWR00";       // Power Off		
+	Response[3] = "!7STP";         
+	Response[4] = "!7PLY";         
+	Response[5] = "!7PAS";	       // Pause
+    Response[6] = "!7SKP";	       // Skip to chapter  by number file!7SKPnnnn  (‘0001’-‘2000’)
+	Response[7] = "!7SKPNX";       // Skip next chapter/file
+	Response[8] = "!7SKPPV";       // Skip Previous chapter/File
+    Response[9] = "!7GSK";	       // Skip to Group by Track/Title number !7GSKnnnn  (‘0001’-‘2000’)
+	Response[10] ="!7GSKNX";       // Skip next title/track
+	Response[11] ="!7GSKPV";       // Skip Previous Title/Track
+	Response[12] ="!7TMDXX";       //Time Diplay Mode
+	Response[13] ="!7OSD00";       // Hide Menu On
+	Response[14] ="!7OSD01";       // Hide Menu Off
+	Response[15] ="!7SMN";	       // Open setup menu
+	Response[16] ="!7TMN";	       // Top Menu
+	Response[17] ="!7OMN";	       // Option Menu
+	Response[18] ="!7PMN";	       // Show Popup Menu in disc
+	Response[19] ="!7RET";	       // Return to previous screen
+	Response[20] ="!7ADGX";        // Audio Dialog x = +, -
+	Response[21] ="!7SBT1";        // Change to next Subtitle
+	Response[22] ="!7ENT";	       // Enter Btn
+	Response[23] ="!7OPCOP";       // Disc Tray Open
+	Response[24] ="!7OPCCL";       // Disc Tray Close
+	Response[25] ="!7RSCX";        // Resolution tog x=1-5
+	Response[26] ="!7DSP";	       // Display info
+	Response[27] ="!7HOM";	       // Home Menu
+	Response[28] ="!7NUMX";        // 10 key x = 0-9
+	Response[29] ="!7SCNFs";       // scan forward slow, 1-6 cycles in blueray plary
+	Response[30] ="!7SCNRs";       // Scan Backwards slow
+	Response[31] ="!7MUT00";       // Mute On
+	Response[32] ="!7MUT01";       // Mute off
+	Response[33] ="!7OSD1";        // Left
+	Response[34] ="!7OSD2";        // Right
+	Response[35] ="!7OSD3";        // Up
+	Response[36] ="!7OSD4";        // Down
+	Response[37] ="!7CLR";	       // Clear Value in field
+	Response[38] ="!7CLSRV";       // RGB Color Space
+	Response[39] ="!7CLSRP";       // RGP PC level full range
+	Response[40] ="!7CLSY4";       // YCbCr 4_4_4
+	Response[41] ="!7CLSY2";       // YCbCr 4_2_2
+	Response[42] ="!7DPCxx";       // HDMI Deep Color 48 36 30 OF
+	Response[43] ="!7DBVAT";       // Dolby Vision Mode Auto
+	Response[44] ="!7DBVLO";       // Dolby Vision Mode Low Latency
+	Response[45] ="!7DBVLR";       // Dolby Vision Mode LL RGB
+	Response[46] ="!7DBVOF";       // Dolby Vision Mode Off
+	Response[47] ="!7MVNx";        // Noise reduction level x = 0-3
+	Response[48] ="!7PEQOF";       // off
+	Response[49] ="!7PEQRO";       // Rock
+	Response[50] ="!7PEQPO";       // Pop
+	Response[51] ="!7PEQLI";       // Live
+	Response[52] ="!7PEQDA";       // Dance
+	Response[53] ="!7PEQCL";       // Classical
+	Response[54] ="!7PEQSO";       // Soft
+	Response[55] = "!7DPC48";		// HDMI DeepColor 48
+	Response[56] = "!7DPC36";		// HDMI DeepColor 36
+	Response[57] = "!7DPC30";		// HDMI Deepcolor 30
+	Response[58] = "!7DPCOF";		// HDMI Deepcolor Off
+	Response[60] = "!7ASC9W";		// Aspect Wide 16_9
+	Response[61] = "!7ASC9A";		// Aspect Auto
+	Response[62] = "!7ASC3P";		// Aspect Pan
+	Response[63] = "!7ASC3L";		// Aspect Letterbox	
+
+
+	
+    HideMenu_State = 0;
+    EQstate = 0;
+}

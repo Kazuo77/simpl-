@@ -1,0 +1,82 @@
+// Written by Mathew Matsuki
+
+
+#CATEGORY "46" "IP_devices" // Custom
+#SYMBOL_NAME "WOL_sender_v1.0"
+#HELP_BEGIN
+Simple wake on lan, 
+insert the MacAddress into the String field and it converts it to a WOL string
+
+accepts : and . notation
+
+
+#HELP_END
+#Enable_Trace
+#DEFINE_CONSTANT null 	"\x00"
+#Define_CONSTANT space 	"\x32"
+#DEFINE_CONSTANT colon 	"\x58"
+#DEFINE_CONSTANT dot	"\x46"
+
+
+String_parameter _skip_, Macparam[18];                                      
+
+//IO
+digital_input	Wake;
+
+
+
+String_Output	WOL$;
+
+//Functions
+
+String_Function MacPrep(string mac)
+{
+ 	integer i,char;	
+	integer byte_val;
+	string macA[18],mac_bytes[6],pair[2];
+	
+	// While loop to strip characters from string
+	mac_bytes="";
+	for(i = 1 to Len(mac))
+	{
+		char = byte(upper(mac),i);
+		if((Byte(mac,i) <> 58)&&(Byte(mac,i) <> 46)&&(Byte(mac,i) <> 32))
+			macA = macA + chr(char);     
+	}
+	for(i = 1 to len(macA) step 2)
+	{
+    byte_val = hextoi(Mid(macA, i, 1)) * 16;
+    byte_val = byte_val + hextoi(Mid(macA, i + 1, 1));
+    mac_bytes = mac_bytes + CHR(byte_val);
+	}		
+
+	return(mac_bytes);
+}
+
+Function WOL_MagicPacket()
+{
+	string mac_string[18],mac_packet[102];
+	integer i;
+	mac_packet = "\xFF\xFF\xFF\xFF\xFF\xFF";
+	
+	mac_string = MacPrep(Macparam);
+	
+	for (i = 1 to 16)
+	{
+		mac_packet = mac_packet + mac_string;
+	}
+	i = len(mac_packet);
+	
+ 	makestring(WOL$, "%s",mac_packet);
+}
+
+// Events
+push Wake
+{
+	WOL_MagicPacket();
+}
+
+// Function Main
+Function Main()
+{
+}

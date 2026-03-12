@@ -1,0 +1,166 @@
+// Written by Mathew Matsuki
+#CATEGORY "46" "VideoSwitchers" // Custom
+#SYMBOL_NAME "AV_Switcher_v1.1"
+#HELP_BEGIN
+
+Do not hold Source and Display Selections High.        
+  
+#HELP_END
+#Enable_Trace
+#DEFINE_CONSTANT CR 0x0D
+#DEFINE_CONSTANT LF 0x0A
+#DEFINE_CONSTANT ACK 0x06
+#DEFINE_CONSTANT NAK 0x15
+#DEFINE_CONSTANT START "@"		//0x40
+#DEFINE_CONSTANT END0 0x0D
+#DEFINE_CONSTANT NomSources 30	//Also Displays
+#DEFINE_CONSTANT Show 5
+
+Integer_Parameter source_index[NomSources];                                      
+
+
+//IO
+
+Digital_Input	_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,
+				_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,
+				_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,
+
+				Clear_Sources,
+				Clear_Source,_skip_,
+				Source[NomSources],Display[NomSources,5];
+Digital_Output	_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,
+				_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,
+				_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,_skip_,
+				_skip_,_skip_,_skip_,
+
+
+
+				SourceSel_Fb[NomSources],DisplaySel_Fb[NomSources,5];
+Analog_input	Ain_Display[NomSources,5];
+String_Input	SourceString[NomSources][128];
+                                              
+Analog_Output	OutputIndex[NomSources,5];
+String_Output	OutputString[NomSources];	//"$" means string  "%" means analog
+
+       
+Integer gSource, gDisplay;
+
+
+#begin_Parameter_Properties source_index
+propdefaultValue = 0d;
+#end_Parameter_Properties
+
+
+//Functions
+Function ClearRoutes()
+{
+	setarray(OutputIndex,0);
+	setarray(OutputString,"");
+
+}
+
+           
+Function	MakeRoutes()
+{
+	integer i;
+	
+	if((gSource > 0 )&&( gDisplay > 0 ))
+	{
+		for(i = 1 to NomSources)
+			if(DisplaySel_Fb[i] = 1)
+			{
+				OutputString[i] = SourceString[gSource];
+				OutputIndex[i] = source_index[gSource];
+			}
+	
+		setarray(SourceSel_Fb,0);
+		gSource = 0;
+	}
+
+}
+
+Function SourceSel(integer SelectedSource)
+{
+	
+	if(SourceSel_Fb[SelectedSource] = 1)
+	{
+		Setarray(SourceSel_Fb,0);
+		gSource = 0;
+	}	
+	else if(SourceSel_Fb[SelectedSource] = 0)
+	{
+		setarray(SourceSel_Fb,0);
+		SourceSel_Fb[SelectedSource] = 1;
+		gSource = SelectedSource;
+	}
+	
+}
+
+Function DisplaySel(integer SelectedDisplay)
+{
+	integer i;
+	DisplaySel_Fb[SelectedDisplay] = !DisplaySel_Fb[SelectedDisplay];		
+	for( i = 1 to NomSources)
+	{	
+		if(	DisplaySel_Fb[i] = 1)
+		{
+			gDisplay = 1;
+			Break;
+		}
+		else if( DisplaySel_Fb[i] = 0)
+		{	
+			gDisplay = 0;
+		}
+	}
+}
+
+
+// Events
+Push Source
+{
+	SourceSel(getlastmodifiedarrayindex());
+	MakeRoutes();	
+}
+
+Push Display
+{
+	DisplaySel(getlastmodifiedarrayindex());	
+	MakeRoutes();
+}
+
+change Ain_Display
+{
+	integer disp, Selection;
+	disp = getlastmodifiedarrayindex();
+	if(Ain_Display[disp] > 0)
+	{	
+		OutputIndex[disp] = 	Ain_Display[disp];
+		OutputString[disp] =	SourceString[Ain_Display[disp]];
+	}
+}
+Push Clear_Sources
+{
+	ClearRoutes();
+}
+Push Clear_Source	//TODO: move clearing function into routing function
+{	
+	integer i;
+	setarray(SourceSel_Fb,0);
+	gSource = 0;
+	for(i = 1 to NomSources)
+			if(DisplaySel_Fb[i] = 1)
+			{
+				OutputString[i] = "SourceClear";
+				OutputIndex[i] = 0;
+			}
+	
+		setarray(SourceSel_Fb,0);
+		gSource = 0;
+}
+// Function Main
+Function Main()
+{
+	
+
+}
+

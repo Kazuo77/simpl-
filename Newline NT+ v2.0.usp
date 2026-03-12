@@ -1,0 +1,693 @@
+	                                                                           // Sony VPL-FHZ91L
+
+// Compiler Directives
+#CATEGORY "46" "Newline NT+ v1.0" // Custom
+#ENABLE_TRACE 
+              
+#Help_Begin
+Untested
+WOL Must be used if your controlling Via IP.
+
+TCP/UDP port 6688
+
+Baud 19200 8, no-check, 1 stop bit.
+
+Supported Commands
+Power
+InputSelection
+Mute
+DisplayModes
+
+need to test
+Volume Control + volume up/down
+Backlight Control
+Menu and Dpad Controls
+
+Currently Feedback Supproted only with Status Pulses
+
+#Help_End
+         
+// Display Input Codes
+#DEFINE_CONSTANT CR 0x0D
+#DEFINE_CONSTANT LF 0x0A
+#DEFINE_CONSTANT ACK 0x06
+#DEFINE_CONSTANT NAK 0x15
+
+
+#DEFINE_CONSTANT POWERONrtn 0x01
+#DEFINE_CONSTANT POWEROFFrtn 0x02
+
+//#DEFINE_CONSTANT SMARTOS 0x48
+//#DEFINE_CONSTANT PCrtn 0x38
+#DEFINE_CONSTANT HDMI1rtn 0x0A
+#DEFINE_CONSTANT HDMI2rtn 0x52
+#DEFINE_CONSTANT HDMI3rtn 0x53
+//#DEFINE_CONSTANT VGAUSBCrtn	0x54
+
+#DEFINE_CONSTANT USBCrtn 0x55
+#DEFINE_CONSTANT DISPLAYPORTrtn 0x56
+//#DEFINE_CONSTANT PCstat 0x38
+#DEFINE_CONSTANT HDMI1stat 0x19
+#DEFINE_CONSTANT HDMI2stat 0x1F
+#DEFINE_CONSTANT HDMI3stat 0x1E
+//#DEFINE_CONSTANT HDMIFrontstat 0x25
+//#DEFINE_CONSTANT VGAUSBCstat	0x00
+#DEFINE_CONSTANT USBCstat 0x01
+#DEFINE_CONSTANT DISPLAYPORTstat 0x20
+
+
+// Command Type Bytes "Byte 9"
+#DEFINE_CONSTANT COMMANDSTANDARD 0x01
+#DEFINE_CONSTANT COMMANDVOLUME 0x05
+#DEFINE_CONSTANT COMMANDMODE 0x06
+#DEFINE_CONSTANT COMMANDSETBACKLIGHT 0x09
+#DEFINE_CONSTANT COMMANDFREEZE 0x0B
+#DEFINE_CONSTANT COMMANDMUTE 0x0F
+#DEFINE_CONSTANT COMMANDBACKLIGHT 0x0E
+
+#DEFINE_CONSTANT PowerOnCommand  			"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x00\xCF"
+#DEFINE_CONSTANT PowerOffCommand 			"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x01\xCF"
+#DEFINE_CONSTANT BacklightOnCommand 		"\x7F\x09\x99\xA2\xB3\xC4\x02\xFF\x0E\x01\xCF"
+#DEFINE_CONSTANT BacklightOffCommand 		"\x7F\x09\x99\xA2\xB3\xC4\x02\xFF\x0E\x00\xCF"
+#DEFINE_CONSTANT Hdmi1Command 				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x0A\xCF"
+#DEFINE_CONSTANT Hdmi2Command 				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x52\xCF"
+#DEFINE_CONSTANT Hdmi3Command 				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x53\xCF"
+#DEFINE_CONSTANT UsbcCommand 				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x55\xCF"
+#DEFINE_CONSTANT DisplayPortCommand 		"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x56\xCF"
+#DEFINE_CONSTANT OnboardPCCommand 			"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x38\xCF"
+#DEFINE_CONSTANT PageUpCommand				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x13\xCF"
+#DEFINE_CONSTANT PageDownCommand			"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x14\xCF"
+#DEFINE_CONSTANT VolumeUpCommand			"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x17\xCF"
+#DEFINE_CONSTANT VolumeDownCommand			"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x18\xCF"
+#DEFINE_CONSTANT MenuCommand				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x1B\xCF"
+#DEFINE_CONSTANT HomeCommand				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x1C\xCF"
+#DEFINE_CONSTANT ExitCommand				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x1D\xCF"
+#DEFINE_CONSTANT OkCommand					"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x2B\xCF"
+#DEFINE_CONSTANT LeftCommand				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x2C\xCF"
+#DEFINE_CONSTANT RightCommand				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x2D\xCF"
+#DEFINE_CONSTANT UpCommand					"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x2E\xCF"
+#DEFINE_CONSTANT DownCommand				"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x2F\xCF"
+#DEFINE_CONSTANT SetVolumeCommand			"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x05\x00\xCF"
+
+
+#DEFINE_CONSTANT MuteOnCommand 				"\x7F\x09\x99\xA2\xB3\xC4\x02\xFF\x0F\x01\xCF"
+#DEFINE_CONSTANT MuteOffCommand 			"\x7F\x09\x99\xA2\xB3\xC4\x02\xFF\x0F\x00\xCF"
+#DEFINE_CONSTANT DisplayModeStandardCommand "\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x06\x00\xCF"
+#DEFINE_CONSTANT DisplayModeEcoCommand 		"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x06\x01\xCF"
+#DEFINE_CONSTANT DisplayModeCustomCommand 	"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x06\x02\xCF"
+#DEFINE_CONSTANT DisplayModeAutoCommand 	"\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x06\x03\xCF"
+#DEFINE_CONSTANT TestConstant 				"\x7F\x09\x99x\A2\xB3\xC4\x02\xFF\x0F\x00\xCF"
+
+
+
+
+//These Compiler directives are no longer needed
+//#DEFAULT_VOLATILE
+//#ENABLE_STACK_CHECKING
+
+
+// Inputs and Outputs
+DIGITAL_INPUT	powerOn,
+				powerOff,
+				backlightOn,
+				backlightOff,
+				hdmi1,
+				hdmi2,
+				hdmi3,
+				usbc,
+				displayPort,
+//				onboardpc,
+				muteOn,
+				muteOff,
+				volumeUp,
+				volumeDown,
+				menu,
+				home,
+				exit,
+				ok,
+				leftButton,
+				rightButton,
+				upButton,
+				downButton,
+				displayModeStandard,
+				displayModeEco,
+				displayModeCustom,
+				displayModeAuto,
+				status;
+
+Analog_Input	displayVolume;
+								
+BUFFER_INPUT 	displayRx[1024];
+				
+DIGITAL_OUTPUT	                                           
+				powerOn_fb,
+				powerOff_fb,
+				backlightOn_fb,
+				backlightOff_fb,
+				hdmi1_fb,
+				hdmi2_fb,
+				hdmi3_fb,
+				usbc_fb,
+				//vgausbc_fb,
+				displayPort_fb,
+//				onboardpc_fb,
+				MuteOn_fb,
+				MuteOff_Fb,
+				displayModeStandard_fb,
+				displayModeEco_fb,
+				displayModeCustom_fb,
+				displayModeAuto_fb,
+				_skip_;
+
+Analog_Output _skip_,_skip_,_skip_,_skip_,_skip_,
+			  _skip_,_skip_,_skip_,_skip_,_skip_,displayVolume_Fb;
+
+STRING_OUTPUT displayTx;
+
+// Global Variables
+
+String	DisplayResponse[5][20];
+String 	DisplayCommands[10][50];	//Global code array
+  
+Function SetVolume(integer vollvl)
+{
+	integer lvl;
+	string volcmd[14],volchar[2];
+
+	//displayVolume_Fb = vollvl; // set feedback - there is no return
+	lvl = vollvl >>	8;
+	volcmd = SetVolumeCommand;
+	setByte(volcmd, 10, lvl);
+	displayTx = volcmd;	
+	
+}
+
+Function SendCommand(integer CommandType, integer CommandByte)
+{
+	
+}
+    
+Integer_Function ByteExtraction(string dataRx)
+{
+	Integer startByte,
+		    endByte,
+			byteVal;
+	string stringMid[2];
+
+	startByte = find ("\x7F", dataRx);
+	endByte = find("\xCF", dataRx);
+	//stringMid = mid(dataRx, startByte + 9, 1);	// We dont need to have the byte in string form
+   
+	return(Byte(dataRx, startByte + 9));	// Return Byte Val as an Int. 
+}
+
+Integer_Function QueryByteExtraction(string dataRx)
+{
+	Integer startByte,
+		    endByte,
+			byteVal;
+	string stringMid[2];
+                                                        
+	startByte = find ("\x7F", dataRx);
+	endByte = find("\xCF", dataRx);
+	//stringMid = mid(dataRx, startByte + 9, 1);	// We dont need to have the byte in string form
+	trace("%d",byte(dataRx,startByte + 10));
+   	return(Byte(dataRx, startByte + 10));	// Return Byte Val as an Int. 
+}
+
+Function PowerFb(integer dataByte)
+{
+	cswitch(dataByte)
+	{
+		case(00):
+		{
+			powerOn_fb = 0;
+			powerOff_fb = 1;
+			break;
+		}
+		case(01):
+		{
+			powerOff_fb	= 0;
+			powerOn_fb = 1;
+
+			break;
+		}
+	}
+}
+Function MuteFb(integer dataByte)
+{
+	cswitch(dataByte)
+	{
+		case(00):
+		{
+			muteOn_fb = 0;
+			muteOff_fb = 1;
+			break;
+		}
+		case(01):
+		{
+			muteOff_fb	= 0;
+			muteOn_fb = 1;
+
+			break;
+		}
+	}
+}
+
+Function DisplayModeFb(integer dataByte)
+{
+	displayModeStandard_fb = 0;
+	displayModeEco_fb = 0;
+	displayModeCustom_fb = 0;
+	displayModeAuto_fb = 0;
+
+	cswitch(dataByte)
+	{
+		case(00):
+		{
+			displayModeStandard_fb = 1;
+			break;
+		}
+		case(01):
+		{
+			displayModeEco_fb = 1;
+			break;
+		}
+		case(02):
+		{
+			displayModeCustom_fb = 1;
+			break;
+		}
+		case(03):
+		{
+			displayModeAuto_fb = 1;
+			break;
+		}
+	}
+}
+
+Function BacklightStatusFb(integer dataByte)
+{
+	cswitch(dataByte)
+	{
+		case(00):
+		{
+			backlightOn_fb = 0;
+			backlightOff_fb = 1;
+		}
+		case(01):
+		{
+			backlightOff_fb = 0;
+			backlightOn_fb = 1;
+		}
+	}
+}
+
+Function BacklightBrightnessFb(integer dataByte)
+{
+	displayVolume_Fb = dataByte;
+}
+
+Function VolumeFb (integer dataByte)
+{
+	integer fbLvl;
+	fbLvl = dataByte << 8;	
+	displayVolume_Fb = fbLvl;
+}
+
+Function InputsFb(Integer dataByte)
+{
+	//reset all Input Feedback.
+	hdmi1_fb = 0;
+	hdmi2_fb = 0;
+	hdmi3_fb = 0;
+	usbc_fb = 0;
+	displayPort_fb = 0;
+//	onboardSel_fb,
+         
+	Cswitch(dataByte) 
+	{
+	/*	CASE(PCrtn || PCstat)
+		{// Onboard
+			onboardpc_fb = 1
+			break;
+		}*/
+		CASE (HDMI1stat):
+		{
+			hdmi1_fb = 1;			
+		  //Smart System
+			break;
+		}
+		CASE(HDMI2stat):
+		{
+			hdmi2_fb = 1;	  
+			break;
+		}
+		CASE (HDMI3stat):
+		{
+			hdmi3_fb = 1;
+			break;
+		}
+		CASE(USBCstat):
+		{
+			usbc_fb = 1;	  
+			break;
+		}
+		CASE(DISPLAYPORTstat):
+		{
+			displayPort_fb = 1;
+			break;
+		}
+//			For Return commands
+		CASE (HDMI1rtn):
+		{
+			hdmi1_fb = 1;			
+		  //Smart System
+			break;
+		}
+		CASE(HDMI2rtn):
+		{
+			hdmi2_fb = 1;	  
+			break;
+		}
+		CASE (HDMI3rtn):
+		{
+			hdmi3_fb = 1;
+			break;
+		}
+		CASE(USBCrtn):
+		{
+			usbc_fb = 1;	  
+			break;
+		}
+		CASE(DISPLAYPORTrtn):
+		{
+			displayPort_fb = 1;
+			break;
+		}
+
+/*		CASE (VGAUSBCstsat):
+		{
+			vgausbc_fb = 1;
+		  
+			break;
+		}*/
+		DEFAULT:
+		{
+			trace("error, no case found");
+			break;
+		}
+	}
+}
+
+Function Process(string displayData)
+{
+	//Input Changes
+	Integer dataByte,dataByte9,dataByte10;
+	Integer dataLength;
+	integer statusByte;
+    dataByte10 = Byte(displayData, 10); 
+	dataByte9 = Byte(displayData, 9);
+	
+	if(dataByte10 = 55 || dataByte10 = 80 || dataByte10 = 53 || dataByte10 = 73 || dataByte10 = 129) // Status Querying responses
+	{	
+		
+		Cswitch(dataByte10)
+		{
+			
+			case(55)://37 //
+			{
+				statusByte = QueryByteExtraction(displayData);
+				PowerFb(statusByte);
+			}
+			case(80): // 50
+			{
+				// Source Quewry Fb
+				statusByte = QueryByteExtraction(displayData);
+                InputsFb(statusByte);
+				break;//Power Query fb		
+			}
+			case(53): //35
+			{
+				// Display mode Fb
+				statusByte = QueryByteExtraction(displayData);
+				DisplayModeFb(statusByte);
+			}
+			case(73): //49
+			{
+				//Backlight Brightness Fb
+				statusByte = QueryByteExtraction(displayData);
+				BacklightBrightnessFb(statusByte);
+			}
+			case(129): //81
+			{
+				// Backlight Status Fb
+				statusByte = QueryByteExtraction(displayData);
+				BacklightStatusFb(statusByte);		
+			}
+			default:
+			{
+				break;
+			}
+		}
+	}
+    
+	 // Look for standard replys
+	else if(dataByte10 <> 50 || 80 || 53 || 73 || 129 && dataByte9 = 01 || 15 || 05 || 09 || 11) // Standard Responses
+	{
+	
+		Cswitch(dataByte9)
+		{
+			case(01)://01 inputs power and volume and backlight up/down
+			{	
+				//trace("Case power/vol/inputs triggered");
+				if(dataByte10 = HDMI1rtn || HDMI2rtn || HDMI3rtn || USBCrtn || DISPLAYPORTrtn /*VGAUSBCrtn ||*/)
+				{
+					InputsFb(dataByte10);
+					break;
+				}
+				else if(dataByte10 = POWERONrtn || POWEROFFrtn)
+				{
+					PowerFb(dataByte10);
+					break;
+				}
+				
+				break;		
+			}
+			case(15): // 0F Mute On
+			{			
+				MuteFb(dataByte10);
+				break;
+			}
+			case(05): //Set Volume XX 1-100 hex
+			{
+				VolumeFb(databyte10);
+				break;
+			}
+			case(09): //Set Backlight val 1-100 hex
+			{
+				//trace("Backlight Triggered");			
+				break;
+			}
+			case(11): //0B Freeze on/off
+			{
+				//trace("Freeze triggered");		
+				break;
+			}
+			default:
+			{
+				break;
+			}
+		}		
+	}		
+    /*
+	dataByte = bitExtraction(displayData);
+	if(dataByte = 10 || dataByte = 80 || (dataByte > 82 && dataByte < 86))
+		InputsFb(dataByte);
+	*/
+}
+
+Function GetStatus()
+{
+
+displayTx = "\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x37\xCF"; // Power Supply
+wait(10);
+displayTx = "\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x50\xCF"; // Current Source
+wait(10);
+displayTx = "\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x35\xCF"; // Display Mode
+wait(10);
+displayTx = "\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x49\xCF"; // Backlight Brightness
+wait(10);
+displayTx = "\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x01\x81\xCF"; // Backlight Status
+//wait(10);
+//displayTx = "\x7F\x08\x99\xA2\xB3\xC4\x02\xFF\x0A\x00\xCF"; // Return to System Previous Options. 
+//wait(10);
+}
+
+push powerOn
+{
+	displayTx = PowerOnCommand;
+}
+push powerOff
+{
+	displayTx = PowerOffCommand;
+}
+push backlightOn
+{
+	displayTx = BacklightOnCommand;
+}
+push backlightOff
+{
+	displayTx = BacklightOffCommand;
+}
+push hdmi1
+{
+	displayTx = Hdmi1Command;
+}
+push hdmi2
+{
+	displayTx = Hdmi2Command;
+}
+push hdmi3
+{
+	displayTx = Hdmi3Command;
+}
+push usbc 
+{
+	displayTx = UsbcCommand;
+}
+push displayPort
+{
+	displayTx = DisplayPortCommand;
+}
+/*
+push onboardpc
+{
+	displayTx = OnboardPCCOmmand; 
+}
+*/
+push muteOn
+{
+ 	displayTx = MuteOnCommand;
+}
+
+push muteOff
+{
+	displayTx = MuteOffCommand;
+}
+push volumeUp
+{
+   displayTx = VolumeUpCommand;
+}
+
+push volumeDown
+{
+	displayTx = VolumeDownCommand;
+}
+push DisplayModeStandard
+{
+	displayTx = DisplayModeStandardCommand;
+}
+
+push DisplayModeEco
+{
+	displayTx = DisplayModeEcoCommand;
+}
+
+push DisplayModeCustom
+{
+	displayTx = DisplayModeCustomCommand;
+}
+
+push displayModeAuto
+{
+	displayTx = DisplayModeAutoCommand;
+}
+
+push menu
+{
+	displayTx = MenuCommand;
+}
+push home
+{
+	displayTx = HomeCommand;
+}
+
+push exit
+{
+	displayTx = ExitCommand;
+}
+push ok
+{
+	displayTx = OkCommand;
+}
+push leftButton
+{
+	displayTx = LeftCommand;
+}
+push rightButton
+{
+	displayTx = RightCommand;
+}
+push upButton
+{
+	displayTx = UpCommand;
+}
+ 
+push downButton
+{
+	displayTx = DownCommand;
+}    
+push status
+{
+	GetStatus();
+}
+
+threadsafe change displayVolume
+{
+	SetVolume(displayVolume); 
+}
+   
+callback gatherEventHandler GatherReturnFunction(GatherEventArgs e)   
+{                                                                     
+  	Integer delimitLocation;
+  	String displayData[1024],displayResponse[1024]; 
+  	
+  	ClearBuffer(displayRx);  //Clear the buffer Only if needed.
+  	
+  	if(e.Results = 0) //0 is success on finding the Delimiter.  -1 denotes that it timed out
+   	{
+	  	displayData = e.RxString; // Transfer the extracted buffer contents to our Local Variable.
+					  	
+	    delimitLocation = Find( "\xCF", displayData);
+		
+		//B = Find( "</text>", Data$, A+6); 
+
+	 	if( delimitLocation > 0)  
+	 	{
+		    displayResponse = Mid( displayData, 1 , delimitLocation);
+			Process(displayResponse);		
+	 	}
+
+		// Convert
+ 	} 
+ 	
+ 	ReArmGatherAsync(e.Input);  //  IF we did not re-arm the GatherAsync it will not trigger again. 
+ 								//  Be sure to always re-arm the gather if you need it to keep watching
+ 								//	your buffer for changes and process the information.
+}
+
+Function Main()
+{
+ 	Integer err;
+	
+ 	
+ 	err = GatherAsync( "\xCF", displayRx, GatherReturnFunction);   //Start a thread that will watch our Buffer
+ 	
+ 	if(err < 0) //  Negative numbers are errors
+
+ 	{
+ 	 	Trace("GatherAsync Failed with error=%d",err);
+ 	}
+
+}
